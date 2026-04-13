@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>テトリスバトル</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0d0d1a;
+      color: #eee;
+      font-family: 'Courier New', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+    h1 {
+      font-size: 28px;
+      color: #e94560;
+      letter-spacing: 4px;
+      margin-bottom: 16px;
+    }
+    #status-bar {
+      font-size: 14px;
+      color: #888;
+      margin-bottom: 20px;
+      min-height: 20px;
+      letter-spacing: 1px;
+    }
+    #game-area {
+      display: flex;
+      gap: 40px;
+      align-items: flex-start;
+    }
+
+    /* ---- 自分側 ---- */
+    #my-section {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    #my-side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 110px;
+    }
+
+    /* ---- 相手側 ---- */
+    #opponent-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+    #opponent-label {
+      font-size: 13px;
+      color: #666;
+      letter-spacing: 2px;
+    }
+    #opponent-canvas {
+      border: 2px solid #333;
+      opacity: 0.75;
+    }
+    #opponent-status {
+      font-size: 13px;
+      color: #e94560;
+      min-height: 18px;
+    }
+
+    /* ---- VS ---- */
+    #vs-divider {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      align-self: center;
+      font-size: 24px;
+      font-weight: bold;
+      color: #333;
+      letter-spacing: 2px;
+      min-height: 600px;
+    }
+
+    /* ---- 共通パーツ ---- */
+    canvas { display: block; }
+    .panel-box {
+      background: #16213e;
+      border: 1px solid #2a2a4a;
+      padding: 10px;
+      border-radius: 4px;
+    }
+    .panel-box h3 {
+      font-size: 10px;
+      color: #555;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+    .panel-box .value {
+      font-size: 20px;
+      font-weight: bold;
+      color: #e94560;
+    }
+    #controls-box {
+      font-size: 10px;
+      color: #555;
+      line-height: 1.9;
+    }
+    #controls-box span { color: #888; }
+
+    /* ---- ガベージインジケーター ---- */
+    #garbage-indicator {
+      writing-mode: vertical-rl;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      align-self: flex-end;
+      padding-bottom: 4px;
+    }
+    .garbage-bar {
+      width: 12px;
+      height: 28px;
+      background: #e94560;
+      border-radius: 2px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .garbage-bar.active { opacity: 1; }
+
+    /* ---- オーバーレイ ---- */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+    }
+    #overlay-box {
+      background: #16213e;
+      border: 2px solid #e94560;
+      padding: 48px 56px;
+      text-align: center;
+      border-radius: 8px;
+      max-width: 380px;
+    }
+    #overlay-box h2 { font-size: 30px; color: #e94560; margin-bottom: 12px; }
+    #overlay-box p { color: #888; margin-bottom: 28px; font-size: 14px; line-height: 1.8; }
+    #overlay-box button {
+      background: #e94560;
+      color: #fff;
+      border: none;
+      padding: 13px 36px;
+      font-size: 16px;
+      font-family: inherit;
+      cursor: pointer;
+      border-radius: 4px;
+      letter-spacing: 1px;
+    }
+    #overlay-box button:hover { background: #c73652; }
+    .hidden { display: none !important; }
+
+    /* カウントダウン */
+    #countdown {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 99;
+      pointer-events: none;
+    }
+    #countdown-num {
+      font-size: 120px;
+      font-weight: bold;
+      color: #e94560;
+      text-shadow: 0 0 40px rgba(233,69,96,0.6);
+      animation: pop 0.8s ease-out forwards;
+    }
+    @keyframes pop {
+      0%   { transform: scale(1.5); opacity: 1; }
+      100% { transform: scale(0.8); opacity: 0; }
+    }
+    #countdown.hidden { display: none; }
+
+    /* ガベージ警告アニメ */
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%      { transform: translateX(-6px); }
+      40%      { transform: translateX(6px); }
+      60%      { transform: translateX(-4px); }
+      80%      { transform: translateX(4px); }
+    }
+    .shake { animation: shake 0.4s ease; }
+  </style>
+</head>
+<body>
+  <h1>TETRIS BATTLE</h1>
+  <div id="status-bar">サーバーに接続中...</div>
+
+  <div id="game-area">
+    <!-- 自分 -->
+    <div id="my-section">
+      <div id="my-side-panel">
+        <div class="panel-box">
+          <h3>SCORE</h3>
+          <div class="value" id="score">0</div>
+        </div>
+        <div class="panel-box">
+          <h3>LEVEL</h3>
+          <div class="value" id="level">1</div>
+        </div>
+        <div class="panel-box">
+          <h3>LINES</h3>
+          <div class="value" id="lines">0</div>
+        </div>
+        <div class="panel-box">
+          <h3>NEXT</h3>
+          <canvas id="next-canvas" width="90" height="90"></canvas>
+        </div>
+        <div class="panel-box" id="controls-box">
+          <h3>KEYS</h3>
+          <span>←→</span> 移動<br>
+          <span>↑</span> 回転<br>
+          <span>↓</span> 落下<br>
+          <span>SPC</span> 即落下<br>
+          <span>P</span> 停止
+        </div>
+      </div>
+
+      <!-- ガベージインジケーター -->
+      <div id="garbage-indicator">
+        <div class="garbage-bar" id="gb4"></div>
+        <div class="garbage-bar" id="gb3"></div>
+        <div class="garbage-bar" id="gb2"></div>
+        <div class="garbage-bar" id="gb1"></div>
+      </div>
+
+      <canvas id="my-canvas" width="300" height="600"></canvas>
+    </div>
+
+    <!-- VS -->
+    <div id="vs-divider">VS</div>
+
+    <!-- 相手 -->
+    <div id="opponent-section">
+      <div id="opponent-label">OPPONENT</div>
+      <canvas id="opponent-canvas" width="240" height="480"></canvas>
+      <div id="opponent-status"></div>
+    </div>
+  </div>
+
+  <!-- カウントダウン -->
+  <div id="countdown" class="hidden">
+    <div id="countdown-num"></div>
+  </div>
+
+  <!-- オーバーレイ -->
+  <div id="overlay">
+    <div id="overlay-box">
+      <h2 id="overlay-title">TETRIS BATTLE</h2>
+      <p id="overlay-msg">対戦相手を探しています。<br>同じURLを別ウィンドウで開くと<br>マッチングできます。</p>
+      <button id="overlay-btn">対戦を始める</button>
+    </div>
+  </div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+// =============================================
+// 定数
+// =============================================
+const COLS = 10, ROWS = 20, BLOCK = 30;
+const OP_BLOCK = 24; // 相手ボードのブロックサイズ
+
+const COLORS = [
+  null,
+  '#00e5ff', // I
+  '#ffd600', // O
+  '#aa00ff', // T
+  '#00e676', // S
+  '#ff1744', // Z
+  '#2979ff', // J
+  '#ff6d00', // L
+  '#444455', // ガベージ (8)
+];
+
+const PIECES = [
+  null,
+  [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
+  [[2,2],[2,2]],                               // O
+  [[0,3,0],[3,3,3],[0,0,0]],                   // T
+  [[0,4,4],[4,4,0],[0,0,0]],                   // S
+  [[5,5,0],[0,5,5],[0,0,0]],                   // Z
+  [[6,0,0],[6,6,6],[0,0,0]],                   // J
+  [[0,0,7],[7,7,7],[0,0,0]],                   // L
+];
+
+const GARBAGE_MAP = { 1: 0, 2: 1, 3: 2, 4: 4 };
+
+// =============================================
+// DOM
+// =============================================
+const myCanvas    = document.getElementById('my-canvas');
+const ctx         = myCanvas.getContext('2d');
+const opCanvas    = document.getElementById('opponent-canvas');
+const opCtx       = opCanvas.getContext('2d');
+const nextCanvas  = document.getElementById('next-canvas');
+const nctx        = nextCanvas.getContext('2d');
+const statusBar   = document.getElementById('status-bar');
+const overlay     = document.getElementById('overlay');
+const overlayTitle = document.getElementById('overlay-title');
+const overlayMsg  = document.getElementById('overlay-msg');
+const overlayBtn  = document.getElementById('overlay-btn');
+const countdown   = document.getElementById('countdown');
+const cntNum      = document.getElementById('countdown-num');
+const opStatus    = document.getElementById('opponent-status');
+
+// =============================================
+// ゲーム状態
+// =============================================
+let board, piece, nextId, score, level, lines;
+let isPaused = false, isGameOver = false, gameRunning = false;
+let pendingGarbage = 0;
+let gameLoopId = null;
+let lastTime = 0, dropCounter = 0;
+
+// =============================================
+// Tetris コア
+// =============================================
+function createBoard() {
+  return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
+}
+
+function randId() { return Math.floor(Math.random() * 7) + 1; }
+
+function newPiece(id) {
+  const mat = PIECES[id].map(r => [...r]);
+  return { id, matrix: mat, x: Math.floor(COLS / 2) - Math.floor(mat[0].length / 2), y: 0 };
+}
+
+function rotate(mat) {
+  const N = mat.length;
+  return mat.map((row, i) => row.map((_, j) => mat[N - 1 - j][i]));
+}
+
+function isValid(mat, ox, oy) {
+  for (let r = 0; r < mat.length; r++)
+    for (let c = 0; c < mat[r].length; c++) {
+      if (!mat[r][c]) continue;
+      const nx = ox + c, ny = oy + r;
+      if (nx < 0 || nx >= COLS || ny >= ROWS) return false;
+      if (ny >= 0 && board[ny][nx]) return false;
+    }
+  return true;
+}
+
+function ghostY() {
+  let gy = piece.y;
+  while (isValid(piece.matrix, piece.x, gy + 1)) gy++;
+  return gy;
+}
+
+function placePiece() {
+  for (let r = 0; r < piece.matrix.length; r++)
+    for (let c = 0; c < piece.matrix[r].length; c++) {
+      if (!piece.matrix[r][c]) continue;
+      const ny = piece.y + r;
+      if (ny < 0) { triggerGameOver(); return; }
+      board[ny][piece.x + c] = piece.matrix[r][c];
+    }
+  const cleared = clearLines();
+  if (cleared > 0) {
+    const pts = [0, 100, 300, 500, 800];
+    score += (pts[cleared] || 800) * level;
+    lines += cleared;
+    level = Math.floor(lines / 10) + 1;
+    updateHUD();
+    // ガベージ送信
+    const garbage = GARBAGE_MAP[cleared] || 0;
+    if (garbage > 0) socket.emit('lines_cleared', { count: cleared });
+  }
+  // ペンディングガベージを追加
+  if (pendingGarbage > 0) {
+    addGarbageLines(pendingGarbage);
+    pendingGarbage = 0;
+    updateGarbageIndicator(0);
+  }
+  spawnPiece();
+  sendBoardUpdate();
+}
+
+function clearLines() {
+  let cleared = 0;
+  for (let r = ROWS - 1; r >= 0; r--) {
+    if (board[r].every(v => v !== 0)) {
+      board.splice(r, 1);
+      board.unshift(new Array(COLS).fill(0));
+      cleared++;
+      r++;
+    }
+  }
+  return cleared;
+}
+
+function addGarbageLines(n) {
+  const hole = Math.floor(Math.random() * COLS);
+  for (let i = 0; i < n; i++) {
+    board.shift();
+    const row = new Array(COLS).fill(8);
+    row[hole] = 0;
+    board.push(row);
+  }
+  // ガベージ追加後に現在ピースが埋まってたら押し上げ
+  while (piece && !isValid(piece.matrix, piece.x, piece.y)) {
+    piece.y--;
+    if (piece.y < -4) { triggerGameOver(); return; }
+  }
+  // ボードを揺らす
+  myCanvas.classList.add('shake');
+  setTimeout(() => myCanvas.classList.remove('shake'), 400);
+}
+
+function spawnPiece() {
+  piece = newPiece(nextId);
+  nextId = randId();
+  if (!isValid(piece.matrix, piece.x, piece.y)) {
+    triggerGameOver();
+    return;
+  }
+  drawNext();
+}
+
+function hardDrop() {
+  const gy = ghostY();
+  score += (gy - piece.y) * 2;
+  piece.y = gy;
+  placePiece();
+  updateHUD();
+}
+
+function moveDown() {
+  if (isValid(piece.matrix, piece.x, piece.y + 1)) {
+    piece.y++;
+  } else {
+    placePiece();
+  }
+}
+
+function triggerGameOver() {
+  isGameOver = true;
+  gameRunning = false;
+  cancelAnimationFrame(gameLoopId);
+  socket.emit('game_over');
+  showOverlay('YOU LOSE', 'ゲームオーバー', 'もう一度プレイ');
+}
+
+// =============================================
+// 描画
+// =============================================
+function drawBlock(context, x, y, colorId, sz) {
+  const color = COLORS[colorId];
+  context.fillStyle = color;
+  context.fillRect(x * sz + 1, y * sz + 1, sz - 2, sz - 2);
+  context.fillStyle = 'rgba(255,255,255,0.18)';
+  context.fillRect(x * sz + 1, y * sz + 1, sz - 2, 3);
+  context.fillStyle = 'rgba(0,0,0,0.25)';
+  context.fillRect(x * sz + 1, y * sz + sz - 4, sz - 2, 3);
+}
+
+function drawBoard() {
+  ctx.fillStyle = '#080818';
+  ctx.fillRect(0, 0, myCanvas.width, myCanvas.height);
+
+  // グリッド
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 1;
+  for (let c = 0; c <= COLS; c++) {
+    ctx.beginPath(); ctx.moveTo(c * BLOCK, 0); ctx.lineTo(c * BLOCK, myCanvas.height); ctx.stroke();
+  }
+  for (let r = 0; r <= ROWS; r++) {
+    ctx.beginPath(); ctx.moveTo(0, r * BLOCK); ctx.lineTo(myCanvas.width, r * BLOCK); ctx.stroke();
+  }
+
+  // ボード
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      if (board[r][c]) drawBlock(ctx, c, r, board[r][c], BLOCK);
+
+  if (!piece) return;
+
+  // ゴースト
+  const gy = ghostY();
+  for (let r = 0; r < piece.matrix.length; r++)
+    for (let c = 0; c < piece.matrix[r].length; c++) {
+      if (!piece.matrix[r][c]) continue;
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fillRect((piece.x + c) * BLOCK + 1, (gy + r) * BLOCK + 1, BLOCK - 2, BLOCK - 2);
+    }
+
+  // 現在ピース
+  for (let r = 0; r < piece.matrix.length; r++)
+    for (let c = 0; c < piece.matrix[r].length; c++)
+      if (piece.matrix[r][c]) drawBlock(ctx, piece.x + c, piece.y + r, piece.matrix[r][c], BLOCK);
+}
+
+function drawNext() {
+  nctx.fillStyle = '#16213e';
+  nctx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+  const mat = PIECES[nextId];
+  const sz = 18;
+  const ox = Math.floor((nextCanvas.width / sz - mat[0].length) / 2);
+  const oy = Math.floor((nextCanvas.height / sz - mat.length) / 2);
+  for (let r = 0; r < mat.length; r++)
+    for (let c = 0; c < mat[r].length; c++)
+      if (mat[r][c]) {
+        nctx.fillStyle = COLORS[mat[r][c]];
+        nctx.fillRect((ox + c) * sz + 1, (oy + r) * sz + 1, sz - 2, sz - 2);
+      }
+}
+
+function drawOpponentBoard(opBoard) {
+  opCtx.fillStyle = '#060614';
+  opCtx.fillRect(0, 0, opCanvas.width, opCanvas.height);
+  opCtx.strokeStyle = 'rgba(255,255,255,0.02)';
+  for (let c = 0; c <= COLS; c++) {
+    opCtx.beginPath(); opCtx.moveTo(c * OP_BLOCK, 0); opCtx.lineTo(c * OP_BLOCK, opCanvas.height); opCtx.stroke();
+  }
+  for (let r = 0; r <= ROWS; r++) {
+    opCtx.beginPath(); opCtx.moveTo(0, r * OP_BLOCK); opCtx.lineTo(opCanvas.width, r * OP_BLOCK); opCtx.stroke();
+  }
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      if (opBoard[r][c]) drawBlock(opCtx, c, r, opBoard[r][c], OP_BLOCK);
+}
+
+function updateHUD() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('level').textContent = level;
+  document.getElementById('lines').textContent = lines;
+}
+
+function updateGarbageIndicator(n) {
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById(`gb${i}`);
+    el.classList.toggle('active', i <= n);
+  }
+}
+
+// =============================================
+// ゲームループ
+// =============================================
+function getDropInterval() {
+  return Math.max(80, 800 - (level - 1) * 70);
+}
+
+function gameLoop(time = 0) {
+  if (!gameRunning) return;
+  const dt = time - lastTime;
+  lastTime = time;
+  if (!isPaused) {
+    dropCounter += dt;
+    if (dropCounter >= getDropInterval()) {
+      moveDown();
+      dropCounter = 0;
+    }
+    drawBoard();
+  }
+  gameLoopId = requestAnimationFrame(gameLoop);
+}
+
+// =============================================
+// ボード送信 (100ms デバウンス)
+// =============================================
+let sendTimer = null;
+function sendBoardUpdate() {
+  clearTimeout(sendTimer);
+  sendTimer = setTimeout(() => {
+    socket.emit('board_update', { board });
+  }, 80);
+}
+
+// =============================================
+// Socket.io
+// =============================================
+const socket = io();
+
+socket.on('connect', () => {
+  statusBar.textContent = '接続完了';
+});
+
+socket.on('disconnect', () => {
+  statusBar.textContent = '切断されました';
+  gameRunning = false;
+  cancelAnimationFrame(gameLoopId);
+});
+
+socket.on('waiting', () => {
+  statusBar.textContent = '対戦相手を待っています...';
+  overlayTitle.textContent = '待機中';
+  overlayMsg.textContent = '対戦相手を探しています...\nもう一枚タブ/ウィンドウを開いてください。';
+  overlayBtn.classList.add('hidden');
+});
+
+socket.on('match_found', ({ roomId }) => {
+  statusBar.textContent = 'マッチング成立！';
+  overlayBtn.classList.add('hidden');
+});
+
+socket.on('assign_player', ({ playerNum }) => {
+  statusBar.textContent = `Player ${playerNum} として参加`;
+});
+
+socket.on('countdown', ({ count }) => {
+  countdown.classList.remove('hidden');
+  cntNum.textContent = count;
+  // アニメーションをリセット
+  cntNum.style.animation = 'none';
+  void cntNum.offsetWidth;
+  cntNum.style.animation = '';
+  overlay.classList.add('hidden');
+});
+
+socket.on('game_start', () => {
+  countdown.classList.add('hidden');
+  startGame();
+});
+
+socket.on('opponent_board', ({ board: opBoard }) => {
+  drawOpponentBoard(opBoard);
+});
+
+socket.on('add_garbage', ({ lines: n }) => {
+  pendingGarbage += n;
+  updateGarbageIndicator(Math.min(pendingGarbage, 4));
+});
+
+socket.on('opponent_game_over', () => {
+  gameRunning = false;
+  cancelAnimationFrame(gameLoopId);
+  showOverlay('YOU WIN!', '相手がゲームオーバーになりました！\n' + `最終スコア: ${score}`, 'もう一度プレイ');
+  opStatus.textContent = 'GAME OVER';
+});
+
+socket.on('you_lose', () => {
+  // triggerGameOver内で既に処理
+});
+
+socket.on('opponent_disconnected', () => {
+  gameRunning = false;
+  cancelAnimationFrame(gameLoopId);
+  showOverlay('相手が切断', '対戦相手が切断しました。', 'もう一度プレイ');
+});
+
+// =============================================
+// ゲーム開始 / リセット
+// =============================================
+function startGame() {
+  board = createBoard();
+  score = 0; level = 1; lines = 0;
+  isPaused = false; isGameOver = false; gameRunning = true;
+  pendingGarbage = 0;
+  dropCounter = 0;
+  lastTime = 0;
+  nextId = randId();
+  spawnPiece();
+  updateHUD();
+  updateGarbageIndicator(0);
+  opStatus.textContent = '';
+  cancelAnimationFrame(gameLoopId);
+  gameLoopId = requestAnimationFrame(gameLoop);
+}
+
+function showOverlay(title, msg, btnText) {
+  overlayTitle.textContent = title;
+  overlayMsg.innerHTML = msg.replace(/\n/g, '<br>');
+  overlayBtn.textContent = btnText;
+  overlayBtn.classList.remove('hidden');
+  overlay.classList.remove('hidden');
+}
+
+overlayBtn.addEventListener('click', () => {
+  socket.emit('find_match');
+});
+
+// =============================================
+// キー入力
+// =============================================
+document.addEventListener('keydown', (e) => {
+  if (!gameRunning || isGameOver) return;
+  if (e.key === 'p' || e.key === 'P') { isPaused = !isPaused; return; }
+  if (isPaused) return;
+
+  switch (e.key) {
+    case 'ArrowLeft':
+      if (isValid(piece.matrix, piece.x - 1, piece.y)) { piece.x--; sendBoardUpdate(); }
+      break;
+    case 'ArrowRight':
+      if (isValid(piece.matrix, piece.x + 1, piece.y)) { piece.x++; sendBoardUpdate(); }
+      break;
+    case 'ArrowDown':
+      moveDown();
+      score++;
+      updateHUD();
+      break;
+    case 'ArrowUp': {
+      const rot = rotate(piece.matrix);
+      if      (isValid(rot, piece.x,     piece.y)) piece.matrix = rot;
+      else if (isValid(rot, piece.x - 1, piece.y)) { piece.matrix = rot; piece.x--; }
+      else if (isValid(rot, piece.x + 1, piece.y)) { piece.matrix = rot; piece.x++; }
+      sendBoardUpdate();
+      break;
+    }
+    case ' ':
+      e.preventDefault();
+      hardDrop();
+      break;
+  }
+});
+</script>
+</body>
+</html>
