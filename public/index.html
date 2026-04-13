@@ -2,9 +2,14 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>テトリスバトル</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%;
+      overscroll-behavior: none;
+    }
     body {
       background: #0d0d1a;
       color: #eee;
@@ -12,29 +17,38 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-height: 100vh;
-      padding: 20px;
+      min-height: 100%;
+      touch-action: none;
+      user-select: none;
     }
-    h1 {
+
+    /* ===== DESKTOP ===== */
+    #desktop-header {
+      padding: 16px 0 0;
+      text-align: center;
+    }
+    #desktop-header h1 {
       font-size: 28px;
       color: #e94560;
       letter-spacing: 4px;
-      margin-bottom: 16px;
     }
     #status-bar {
-      font-size: 14px;
+      font-size: 13px;
       color: #888;
-      margin-bottom: 20px;
-      min-height: 20px;
+      margin: 6px 0 16px;
+      min-height: 18px;
       letter-spacing: 1px;
+      text-align: center;
     }
+
     #game-area {
       display: flex;
       gap: 40px;
       align-items: flex-start;
+      padding: 0 20px;
     }
 
-    /* ---- 自分側 ---- */
+    /* 自分側 */
     #my-section {
       display: flex;
       gap: 14px;
@@ -47,7 +61,7 @@
       width: 110px;
     }
 
-    /* ---- 相手側 ---- */
+    /* 相手側 */
     #opponent-section {
       display: flex;
       flex-direction: column;
@@ -59,20 +73,12 @@
       color: #666;
       letter-spacing: 2px;
     }
-    #opponent-canvas {
-      border: 2px solid #333;
-      opacity: 0.75;
-    }
-    #opponent-status {
-      font-size: 13px;
-      color: #e94560;
-      min-height: 18px;
-    }
+    #opponent-canvas { border: 2px solid #333; opacity: 0.75; }
+    #opponent-status { font-size: 13px; color: #e94560; min-height: 18px; }
 
-    /* ---- VS ---- */
+    /* VS */
     #vs-divider {
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       align-self: center;
@@ -83,7 +89,7 @@
       min-height: 600px;
     }
 
-    /* ---- 共通パーツ ---- */
+    /* 共通 */
     canvas { display: block; }
     .panel-box {
       background: #16213e;
@@ -98,19 +104,11 @@
       letter-spacing: 1px;
       margin-bottom: 6px;
     }
-    .panel-box .value {
-      font-size: 20px;
-      font-weight: bold;
-      color: #e94560;
-    }
-    #controls-box {
-      font-size: 10px;
-      color: #555;
-      line-height: 1.9;
-    }
+    .panel-box .value { font-size: 20px; font-weight: bold; color: #e94560; }
+    #controls-box { font-size: 10px; color: #555; line-height: 1.9; }
     #controls-box span { color: #888; }
 
-    /* ---- ガベージインジケーター ---- */
+    /* ガベージインジケーター */
     #garbage-indicator {
       writing-mode: vertical-rl;
       display: flex;
@@ -129,11 +127,134 @@
     }
     .garbage-bar.active { opacity: 1; }
 
-    /* ---- オーバーレイ ---- */
+    /* ===== MOBILE TOP BAR ===== */
+    #mobile-header {
+      display: none;
+      width: 100%;
+      padding: 8px 10px 4px;
+      background: #0d0d1a;
+    }
+    #mobile-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    #mobile-title-row h1 { font-size: 18px; color: #e94560; letter-spacing: 3px; }
+    #mobile-status { font-size: 11px; color: #666; }
+
+    #mobile-info-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mobile-stat {
+      background: #16213e;
+      border: 1px solid #2a2a4a;
+      border-radius: 4px;
+      padding: 4px 8px;
+      text-align: center;
+      flex: 1;
+    }
+    .mobile-stat .lbl { font-size: 9px; color: #555; text-transform: uppercase; letter-spacing: 1px; }
+    .mobile-stat .val { font-size: 16px; font-weight: bold; color: #e94560; line-height: 1.2; }
+    #mobile-next-wrap {
+      background: #16213e;
+      border: 1px solid #2a2a4a;
+      border-radius: 4px;
+      padding: 4px;
+    }
+
+    /* ===== MOBILE GAME AREA ===== */
+    #mobile-boards {
+      display: none;
+      width: 100%;
+      padding: 0 6px;
+      gap: 8px;
+      align-items: flex-start;
+      justify-content: center;
+    }
+    #mobile-my-wrap {
+      display: flex;
+      gap: 4px;
+      align-items: flex-end;
+    }
+    #mobile-garbage-indicator {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      align-self: flex-end;
+      padding-bottom: 2px;
+    }
+    #mobile-garbage-indicator .garbage-bar {
+      width: 8px;
+      height: 20px;
+    }
+    #mobile-opponent-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    #mobile-opponent-wrap .lbl {
+      font-size: 9px;
+      color: #555;
+      letter-spacing: 1px;
+    }
+    #mobile-op-status { font-size: 11px; color: #e94560; min-height: 14px; }
+
+    /* ===== TOUCH CONTROLS ===== */
+    #touch-controls {
+      display: none;
+      width: 100%;
+      padding: 8px 10px 12px;
+      gap: 8px;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+    .ctrl-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+    .ctrl-btn {
+      flex: 1;
+      max-width: 90px;
+      height: 64px;
+      background: #16213e;
+      border: 2px solid #2a2a4a;
+      border-radius: 10px;
+      color: #ccc;
+      font-size: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.08s, border-color 0.08s;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .ctrl-btn:active, .ctrl-btn.pressed {
+      background: #e94560;
+      border-color: #e94560;
+      color: #fff;
+    }
+    .ctrl-btn.wide { max-width: 200px; }
+    #btn-hard-drop {
+      background: #1a1030;
+      border-color: #4a2a6a;
+    }
+    #btn-hard-drop:active, #btn-hard-drop.pressed {
+      background: #aa00ff;
+      border-color: #aa00ff;
+    }
+
+    /* ===== OVERLAY ===== */
     #overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.8);
+      background: rgba(0,0,0,0.85);
       display: flex;
       justify-content: center;
       align-items: center;
@@ -142,25 +263,28 @@
     #overlay-box {
       background: #16213e;
       border: 2px solid #e94560;
-      padding: 48px 56px;
+      padding: 36px 44px;
       text-align: center;
-      border-radius: 8px;
-      max-width: 380px;
+      border-radius: 10px;
+      max-width: 340px;
+      width: 90%;
     }
-    #overlay-box h2 { font-size: 30px; color: #e94560; margin-bottom: 12px; }
-    #overlay-box p { color: #888; margin-bottom: 28px; font-size: 14px; line-height: 1.8; }
+    #overlay-box h2 { font-size: 26px; color: #e94560; margin-bottom: 10px; }
+    #overlay-box p { color: #888; margin-bottom: 24px; font-size: 14px; line-height: 1.8; }
     #overlay-box button {
       background: #e94560;
       color: #fff;
       border: none;
-      padding: 13px 36px;
-      font-size: 16px;
+      padding: 14px 36px;
+      font-size: 17px;
       font-family: inherit;
       cursor: pointer;
-      border-radius: 4px;
+      border-radius: 6px;
       letter-spacing: 1px;
+      touch-action: manipulation;
+      width: 100%;
     }
-    #overlay-box button:hover { background: #c73652; }
+    #overlay-box button:active { background: #c73652; }
     .hidden { display: none !important; }
 
     /* カウントダウン */
@@ -186,7 +310,6 @@
     }
     #countdown.hidden { display: none; }
 
-    /* ガベージ警告アニメ */
     @keyframes shake {
       0%,100% { transform: translateX(0); }
       20%      { transform: translateX(-6px); }
@@ -195,14 +318,28 @@
       80%      { transform: translateX(4px); }
     }
     .shake { animation: shake 0.4s ease; }
+
+    /* ===== MOBILE MEDIA QUERY ===== */
+    @media (max-width: 640px) {
+      #desktop-header { display: none; }
+      #game-area { display: none; }
+      #mobile-header { display: block; }
+      #mobile-boards { display: flex; }
+      #touch-controls { display: flex; }
+      body { justify-content: flex-start; }
+    }
   </style>
 </head>
 <body>
-  <h1>TETRIS BATTLE</h1>
+
+  <!-- === DESKTOP HEADER === -->
+  <div id="desktop-header">
+    <h1>TETRIS BATTLE</h1>
+  </div>
   <div id="status-bar">サーバーに接続中...</div>
 
+  <!-- === DESKTOP LAYOUT === -->
   <div id="game-area">
-    <!-- 自分 -->
     <div id="my-section">
       <div id="my-side-panel">
         <div class="panel-box">
@@ -230,26 +367,75 @@
           <span>P</span> 停止
         </div>
       </div>
-
-      <!-- ガベージインジケーター -->
       <div id="garbage-indicator">
         <div class="garbage-bar" id="gb4"></div>
         <div class="garbage-bar" id="gb3"></div>
         <div class="garbage-bar" id="gb2"></div>
         <div class="garbage-bar" id="gb1"></div>
       </div>
-
       <canvas id="my-canvas" width="300" height="600"></canvas>
     </div>
-
-    <!-- VS -->
     <div id="vs-divider">VS</div>
-
-    <!-- 相手 -->
     <div id="opponent-section">
       <div id="opponent-label">OPPONENT</div>
       <canvas id="opponent-canvas" width="240" height="480"></canvas>
       <div id="opponent-status"></div>
+    </div>
+  </div>
+
+  <!-- === MOBILE HEADER === -->
+  <div id="mobile-header">
+    <div id="mobile-title-row">
+      <h1>TETRIS BATTLE</h1>
+      <div id="mobile-status">接続中...</div>
+    </div>
+    <div id="mobile-info-row">
+      <div class="mobile-stat">
+        <div class="lbl">SCORE</div>
+        <div class="val" id="m-score">0</div>
+      </div>
+      <div class="mobile-stat">
+        <div class="lbl">LV</div>
+        <div class="val" id="m-level">1</div>
+      </div>
+      <div class="mobile-stat">
+        <div class="lbl">LINE</div>
+        <div class="val" id="m-lines">0</div>
+      </div>
+      <div id="mobile-next-wrap">
+        <canvas id="mobile-next-canvas" width="56" height="56"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- === MOBILE BOARDS === -->
+  <div id="mobile-boards">
+    <div id="mobile-my-wrap">
+      <div id="mobile-garbage-indicator">
+        <div class="garbage-bar" id="mgb4"></div>
+        <div class="garbage-bar" id="mgb3"></div>
+        <div class="garbage-bar" id="mgb2"></div>
+        <div class="garbage-bar" id="mgb1"></div>
+      </div>
+      <canvas id="mobile-my-canvas"></canvas>
+    </div>
+    <div id="mobile-opponent-wrap">
+      <div class="lbl">OPPONENT</div>
+      <canvas id="mobile-opponent-canvas"></canvas>
+      <div id="mobile-op-status"></div>
+    </div>
+  </div>
+
+  <!-- === TOUCH CONTROLS === -->
+  <div id="touch-controls">
+    <div class="ctrl-row">
+      <button class="ctrl-btn wide" id="btn-rotate">↺</button>
+      <button class="ctrl-btn wide" id="btn-hard-drop">⬇</button>
+    </div>
+    <div class="ctrl-row">
+      <button class="ctrl-btn" id="btn-left">◀</button>
+      <button class="ctrl-btn" id="btn-soft-drop">▼</button>
+      <button class="ctrl-btn" id="btn-right">▶</button>
     </div>
   </div>
 
@@ -262,7 +448,7 @@
   <div id="overlay">
     <div id="overlay-box">
       <h2 id="overlay-title">TETRIS BATTLE</h2>
-      <p id="overlay-msg">対戦相手を探しています。<br>同じURLを別ウィンドウで開くと<br>マッチングできます。</p>
+      <p id="overlay-msg">対戦相手を探しています。<br>同じURLを別ウィンドウ/デバイスで<br>開くとマッチングできます。</p>
       <button id="overlay-btn">対戦を始める</button>
     </div>
   </div>
@@ -270,32 +456,32 @@
 <script src="/socket.io/socket.io.js"></script>
 <script>
 // =============================================
-// 定数
+// モバイル判定
 // =============================================
-const COLS = 10, ROWS = 20, BLOCK = 30;
-const OP_BLOCK = 24; // 相手ボードのブロックサイズ
+const isMobile = () => window.innerWidth <= 640;
+
+// =============================================
+// 定数・変数
+// =============================================
+const COLS = 10, ROWS = 20;
+let BLOCK = 30;
+let OP_BLOCK = 24;
 
 const COLORS = [
   null,
-  '#00e5ff', // I
-  '#ffd600', // O
-  '#aa00ff', // T
-  '#00e676', // S
-  '#ff1744', // Z
-  '#2979ff', // J
-  '#ff6d00', // L
-  '#444455', // ガベージ (8)
+  '#00e5ff', '#ffd600', '#aa00ff', '#00e676',
+  '#ff1744', '#2979ff', '#ff6d00', '#444455',
 ];
 
 const PIECES = [
   null,
-  [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
-  [[2,2],[2,2]],                               // O
-  [[0,3,0],[3,3,3],[0,0,0]],                   // T
-  [[0,4,4],[4,4,0],[0,0,0]],                   // S
-  [[5,5,0],[0,5,5],[0,0,0]],                   // Z
-  [[6,0,0],[6,6,6],[0,0,0]],                   // J
-  [[0,0,7],[7,7,7],[0,0,0]],                   // L
+  [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
+  [[2,2],[2,2]],
+  [[0,3,0],[3,3,3],[0,0,0]],
+  [[0,4,4],[4,4,0],[0,0,0]],
+  [[5,5,0],[0,5,5],[0,0,0]],
+  [[6,0,0],[6,6,6],[0,0,0]],
+  [[0,0,7],[7,7,7],[0,0,0]],
 ];
 
 const GARBAGE_MAP = { 1: 0, 2: 1, 3: 2, 4: 4 };
@@ -303,20 +489,70 @@ const GARBAGE_MAP = { 1: 0, 2: 1, 3: 2, 4: 4 };
 // =============================================
 // DOM
 // =============================================
+// デスクトップ用
 const myCanvas    = document.getElementById('my-canvas');
 const ctx         = myCanvas.getContext('2d');
 const opCanvas    = document.getElementById('opponent-canvas');
 const opCtx       = opCanvas.getContext('2d');
 const nextCanvas  = document.getElementById('next-canvas');
 const nctx        = nextCanvas.getContext('2d');
-const statusBar   = document.getElementById('status-bar');
-const overlay     = document.getElementById('overlay');
+// モバイル用
+const mMyCanvas   = document.getElementById('mobile-my-canvas');
+const mCtx        = mMyCanvas.getContext('2d');
+const mOpCanvas   = document.getElementById('mobile-opponent-canvas');
+const mOpCtx      = mOpCanvas.getContext('2d');
+const mNextCanvas = document.getElementById('mobile-next-canvas');
+const mNctx       = mNextCanvas.getContext('2d');
+
+const statusBar    = document.getElementById('status-bar');
+const mobileStatus = document.getElementById('mobile-status');
+const overlay      = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
-const overlayMsg  = document.getElementById('overlay-msg');
-const overlayBtn  = document.getElementById('overlay-btn');
-const countdown   = document.getElementById('countdown');
-const cntNum      = document.getElementById('countdown-num');
-const opStatus    = document.getElementById('opponent-status');
+const overlayMsg   = document.getElementById('overlay-msg');
+const overlayBtn   = document.getElementById('overlay-btn');
+const countdown    = document.getElementById('countdown');
+const cntNum       = document.getElementById('countdown-num');
+const opStatus     = document.getElementById('opponent-status');
+const mOpStatus    = document.getElementById('mobile-op-status');
+
+// =============================================
+// キャンバスサイズ計算
+// =============================================
+function computeLayout() {
+  if (isMobile()) {
+    // 使えるwidth: 画面幅 - ガベージバー(12px) - 相手ボード - gap
+    // 相手ボードは自分の40%程度
+    const screenW = window.innerWidth;
+    const screenH = window.innerHeight;
+    const touchH  = 156; // タッチコントロール高さ
+    const headerH = document.getElementById('mobile-header').offsetHeight || 90;
+    const availH  = screenH - touchH - headerH - 20;
+    const availW  = screenW - 10; // padding
+
+    // 自分ボード割合 0.62、相手 0.35、gap 8
+    const myRatio = 0.62;
+    const myMaxW  = Math.floor(availW * myRatio) - 12 - 4; // ガベージ幅・gap
+    const blockFromW = Math.floor(myMaxW / COLS);
+    const blockFromH = Math.floor(availH / ROWS);
+    BLOCK    = Math.max(18, Math.min(blockFromW, blockFromH));
+    OP_BLOCK = Math.max(12, Math.floor((availW * 0.35) / COLS));
+
+    mMyCanvas.width  = BLOCK * COLS;
+    mMyCanvas.height = BLOCK * ROWS;
+    mOpCanvas.width  = OP_BLOCK * COLS;
+    mOpCanvas.height = OP_BLOCK * ROWS;
+  } else {
+    BLOCK    = 30;
+    OP_BLOCK = 24;
+    myCanvas.width  = BLOCK * COLS;
+    myCanvas.height = BLOCK * ROWS;
+    opCanvas.width  = OP_BLOCK * COLS;
+    opCanvas.height = OP_BLOCK * ROWS;
+  }
+}
+
+computeLayout();
+window.addEventListener('resize', () => { computeLayout(); drawBoard(); });
 
 // =============================================
 // ゲーム状態
@@ -328,24 +564,20 @@ let gameLoopId = null;
 let lastTime = 0, dropCounter = 0;
 
 // =============================================
-// Tetris コア
+// Tetrisコア
 // =============================================
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
-
 function randId() { return Math.floor(Math.random() * 7) + 1; }
-
 function newPiece(id) {
   const mat = PIECES[id].map(r => [...r]);
   return { id, matrix: mat, x: Math.floor(COLS / 2) - Math.floor(mat[0].length / 2), y: 0 };
 }
-
 function rotate(mat) {
   const N = mat.length;
   return mat.map((row, i) => row.map((_, j) => mat[N - 1 - j][i]));
 }
-
 function isValid(mat, ox, oy) {
   for (let r = 0; r < mat.length; r++)
     for (let c = 0; c < mat[r].length; c++) {
@@ -356,7 +588,6 @@ function isValid(mat, ox, oy) {
     }
   return true;
 }
-
 function ghostY() {
   let gy = piece.y;
   while (isValid(piece.matrix, piece.x, gy + 1)) gy++;
@@ -378,11 +609,8 @@ function placePiece() {
     lines += cleared;
     level = Math.floor(lines / 10) + 1;
     updateHUD();
-    // ガベージ送信
-    const garbage = GARBAGE_MAP[cleared] || 0;
-    if (garbage > 0) socket.emit('lines_cleared', { count: cleared });
+    if (GARBAGE_MAP[cleared] > 0) socket.emit('lines_cleared', { count: cleared });
   }
-  // ペンディングガベージを追加
   if (pendingGarbage > 0) {
     addGarbageLines(pendingGarbage);
     pendingGarbage = 0;
@@ -398,8 +626,7 @@ function clearLines() {
     if (board[r].every(v => v !== 0)) {
       board.splice(r, 1);
       board.unshift(new Array(COLS).fill(0));
-      cleared++;
-      r++;
+      cleared++; r++;
     }
   }
   return cleared;
@@ -413,23 +640,19 @@ function addGarbageLines(n) {
     row[hole] = 0;
     board.push(row);
   }
-  // ガベージ追加後に現在ピースが埋まってたら押し上げ
   while (piece && !isValid(piece.matrix, piece.x, piece.y)) {
     piece.y--;
     if (piece.y < -4) { triggerGameOver(); return; }
   }
-  // ボードを揺らす
-  myCanvas.classList.add('shake');
-  setTimeout(() => myCanvas.classList.remove('shake'), 400);
+  const shakeTarget = isMobile() ? mMyCanvas : myCanvas;
+  shakeTarget.classList.add('shake');
+  setTimeout(() => shakeTarget.classList.remove('shake'), 400);
 }
 
 function spawnPiece() {
   piece = newPiece(nextId);
   nextId = randId();
-  if (!isValid(piece.matrix, piece.x, piece.y)) {
-    triggerGameOver();
-    return;
-  }
+  if (!isValid(piece.matrix, piece.x, piece.y)) { triggerGameOver(); return; }
   drawNext();
 }
 
@@ -442,11 +665,8 @@ function hardDrop() {
 }
 
 function moveDown() {
-  if (isValid(piece.matrix, piece.x, piece.y + 1)) {
-    piece.y++;
-  } else {
-    placePiece();
-  }
+  if (isValid(piece.matrix, piece.x, piece.y + 1)) piece.y++;
+  else placePiece();
 }
 
 function triggerGameOver() {
@@ -461,8 +681,7 @@ function triggerGameOver() {
 // 描画
 // =============================================
 function drawBlock(context, x, y, colorId, sz) {
-  const color = COLORS[colorId];
-  context.fillStyle = color;
+  context.fillStyle = COLORS[colorId];
   context.fillRect(x * sz + 1, y * sz + 1, sz - 2, sz - 2);
   context.fillStyle = 'rgba(255,255,255,0.18)';
   context.fillRect(x * sz + 1, y * sz + 1, sz - 2, 3);
@@ -471,90 +690,108 @@ function drawBlock(context, x, y, colorId, sz) {
 }
 
 function drawBoard() {
-  ctx.fillStyle = '#080818';
-  ctx.fillRect(0, 0, myCanvas.width, myCanvas.height);
+  const mobile = isMobile();
+  const c      = mobile ? mCtx    : ctx;
+  const canvas = mobile ? mMyCanvas : myCanvas;
+  const B      = BLOCK;
 
-  // グリッド
-  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
-  ctx.lineWidth = 1;
-  for (let c = 0; c <= COLS; c++) {
-    ctx.beginPath(); ctx.moveTo(c * BLOCK, 0); ctx.lineTo(c * BLOCK, myCanvas.height); ctx.stroke();
+  c.fillStyle = '#080818';
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  c.strokeStyle = 'rgba(255,255,255,0.03)';
+  c.lineWidth = 1;
+  for (let col = 0; col <= COLS; col++) {
+    c.beginPath(); c.moveTo(col * B, 0); c.lineTo(col * B, canvas.height); c.stroke();
   }
-  for (let r = 0; r <= ROWS; r++) {
-    ctx.beginPath(); ctx.moveTo(0, r * BLOCK); ctx.lineTo(myCanvas.width, r * BLOCK); ctx.stroke();
+  for (let row = 0; row <= ROWS; row++) {
+    c.beginPath(); c.moveTo(0, row * B); c.lineTo(canvas.width, row * B); c.stroke();
   }
-
-  // ボード
   for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS; c++)
-      if (board[r][c]) drawBlock(ctx, c, r, board[r][c], BLOCK);
+    for (let col = 0; col < COLS; col++)
+      if (board[r][col]) drawBlock(c, col, r, board[r][col], B);
 
   if (!piece) return;
-
-  // ゴースト
   const gy = ghostY();
   for (let r = 0; r < piece.matrix.length; r++)
-    for (let c = 0; c < piece.matrix[r].length; c++) {
-      if (!piece.matrix[r][c]) continue;
-      ctx.fillStyle = 'rgba(255,255,255,0.08)';
-      ctx.fillRect((piece.x + c) * BLOCK + 1, (gy + r) * BLOCK + 1, BLOCK - 2, BLOCK - 2);
+    for (let col = 0; col < piece.matrix[r].length; col++) {
+      if (!piece.matrix[r][col]) continue;
+      c.fillStyle = 'rgba(255,255,255,0.08)';
+      c.fillRect((piece.x + col) * B + 1, (gy + r) * B + 1, B - 2, B - 2);
     }
-
-  // 現在ピース
   for (let r = 0; r < piece.matrix.length; r++)
-    for (let c = 0; c < piece.matrix[r].length; c++)
-      if (piece.matrix[r][c]) drawBlock(ctx, piece.x + c, piece.y + r, piece.matrix[r][c], BLOCK);
+    for (let col = 0; col < piece.matrix[r].length; col++)
+      if (piece.matrix[r][col]) drawBlock(c, piece.x + col, piece.y + r, piece.matrix[r][col], B);
 }
 
-function drawNext() {
-  nctx.fillStyle = '#16213e';
-  nctx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+function drawNextOnCanvas(context, canvasEl, blockSize) {
+  context.fillStyle = '#16213e';
+  context.fillRect(0, 0, canvasEl.width, canvasEl.height);
   const mat = PIECES[nextId];
-  const sz = 18;
-  const ox = Math.floor((nextCanvas.width / sz - mat[0].length) / 2);
-  const oy = Math.floor((nextCanvas.height / sz - mat.length) / 2);
+  const sz  = blockSize;
+  const ox  = Math.floor((canvasEl.width  / sz - mat[0].length) / 2);
+  const oy  = Math.floor((canvasEl.height / sz - mat.length)    / 2);
   for (let r = 0; r < mat.length; r++)
     for (let c = 0; c < mat[r].length; c++)
       if (mat[r][c]) {
-        nctx.fillStyle = COLORS[mat[r][c]];
-        nctx.fillRect((ox + c) * sz + 1, (oy + r) * sz + 1, sz - 2, sz - 2);
+        context.fillStyle = COLORS[mat[r][c]];
+        context.fillRect((ox + c) * sz + 1, (oy + r) * sz + 1, sz - 2, sz - 2);
       }
 }
 
+function drawNext() {
+  drawNextOnCanvas(nctx,  nextCanvas,        18);
+  drawNextOnCanvas(mNctx, mNextCanvas,       13);
+}
+
 function drawOpponentBoard(opBoard) {
-  opCtx.fillStyle = '#060614';
-  opCtx.fillRect(0, 0, opCanvas.width, opCanvas.height);
-  opCtx.strokeStyle = 'rgba(255,255,255,0.02)';
-  for (let c = 0; c <= COLS; c++) {
-    opCtx.beginPath(); opCtx.moveTo(c * OP_BLOCK, 0); opCtx.lineTo(c * OP_BLOCK, opCanvas.height); opCtx.stroke();
+  const mobile = isMobile();
+  const c      = mobile ? mOpCtx  : opCtx;
+  const canvas = mobile ? mOpCanvas : opCanvas;
+  const B      = OP_BLOCK;
+
+  c.fillStyle = '#060614';
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  c.strokeStyle = 'rgba(255,255,255,0.02)';
+  for (let col = 0; col <= COLS; col++) {
+    c.beginPath(); c.moveTo(col * B, 0); c.lineTo(col * B, canvas.height); c.stroke();
   }
-  for (let r = 0; r <= ROWS; r++) {
-    opCtx.beginPath(); opCtx.moveTo(0, r * OP_BLOCK); opCtx.lineTo(opCanvas.width, r * OP_BLOCK); opCtx.stroke();
+  for (let row = 0; row <= ROWS; row++) {
+    c.beginPath(); c.moveTo(0, row * B); c.lineTo(canvas.width, row * B); c.stroke();
   }
   for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS; c++)
-      if (opBoard[r][c]) drawBlock(opCtx, c, r, opBoard[r][c], OP_BLOCK);
+    for (let col = 0; col < COLS; col++)
+      if (opBoard[r][col]) drawBlock(c, col, r, opBoard[r][col], B);
 }
 
 function updateHUD() {
   document.getElementById('score').textContent = score;
   document.getElementById('level').textContent = level;
   document.getElementById('lines').textContent = lines;
+  document.getElementById('m-score').textContent = score;
+  document.getElementById('m-level').textContent = level;
+  document.getElementById('m-lines').textContent = lines;
+}
+
+function setStatus(msg) {
+  statusBar.textContent       = msg;
+  mobileStatus.textContent    = msg;
+}
+
+function setOpStatus(msg) {
+  opStatus.textContent  = msg;
+  mOpStatus.textContent = msg;
 }
 
 function updateGarbageIndicator(n) {
   for (let i = 1; i <= 4; i++) {
-    const el = document.getElementById(`gb${i}`);
-    el.classList.toggle('active', i <= n);
+    document.getElementById(`gb${i}`).classList.toggle('active', i <= n);
+    document.getElementById(`mgb${i}`).classList.toggle('active', i <= n);
   }
 }
 
 // =============================================
 // ゲームループ
 // =============================================
-function getDropInterval() {
-  return Math.max(80, 800 - (level - 1) * 70);
-}
+function getDropInterval() { return Math.max(80, 800 - (level - 1) * 70); }
 
 function gameLoop(time = 0) {
   if (!gameRunning) return;
@@ -562,24 +799,16 @@ function gameLoop(time = 0) {
   lastTime = time;
   if (!isPaused) {
     dropCounter += dt;
-    if (dropCounter >= getDropInterval()) {
-      moveDown();
-      dropCounter = 0;
-    }
+    if (dropCounter >= getDropInterval()) { moveDown(); dropCounter = 0; }
     drawBoard();
   }
   gameLoopId = requestAnimationFrame(gameLoop);
 }
 
-// =============================================
-// ボード送信 (100ms デバウンス)
-// =============================================
 let sendTimer = null;
 function sendBoardUpdate() {
   clearTimeout(sendTimer);
-  sendTimer = setTimeout(() => {
-    socket.emit('board_update', { board });
-  }, 80);
+  sendTimer = setTimeout(() => socket.emit('board_update', { board }), 80);
 }
 
 // =============================================
@@ -587,67 +816,43 @@ function sendBoardUpdate() {
 // =============================================
 const socket = io();
 
-socket.on('connect', () => {
-  statusBar.textContent = '接続完了';
-});
-
+socket.on('connect',    () => setStatus('接続完了'));
 socket.on('disconnect', () => {
-  statusBar.textContent = '切断されました';
+  setStatus('切断されました');
   gameRunning = false;
   cancelAnimationFrame(gameLoopId);
 });
-
 socket.on('waiting', () => {
-  statusBar.textContent = '対戦相手を待っています...';
+  setStatus('対戦相手を待っています...');
   overlayTitle.textContent = '待機中';
-  overlayMsg.textContent = '対戦相手を探しています...\nもう一枚タブ/ウィンドウを開いてください。';
+  overlayMsg.textContent   = '対戦相手を探しています...\nもう一枚タブ/デバイスを開いてください。';
   overlayBtn.classList.add('hidden');
 });
-
-socket.on('match_found', ({ roomId }) => {
-  statusBar.textContent = 'マッチング成立！';
-  overlayBtn.classList.add('hidden');
-});
-
-socket.on('assign_player', ({ playerNum }) => {
-  statusBar.textContent = `Player ${playerNum} として参加`;
-});
-
+socket.on('match_found',    () => { setStatus('マッチング成立！'); overlayBtn.classList.add('hidden'); });
+socket.on('assign_player',  ({ playerNum }) => setStatus(`Player ${playerNum} として参加`));
 socket.on('countdown', ({ count }) => {
   countdown.classList.remove('hidden');
   cntNum.textContent = count;
-  // アニメーションをリセット
   cntNum.style.animation = 'none';
   void cntNum.offsetWidth;
   cntNum.style.animation = '';
   overlay.classList.add('hidden');
 });
-
 socket.on('game_start', () => {
   countdown.classList.add('hidden');
   startGame();
 });
-
-socket.on('opponent_board', ({ board: opBoard }) => {
-  drawOpponentBoard(opBoard);
-});
-
+socket.on('opponent_board', ({ board: opBoard }) => drawOpponentBoard(opBoard));
 socket.on('add_garbage', ({ lines: n }) => {
   pendingGarbage += n;
   updateGarbageIndicator(Math.min(pendingGarbage, 4));
 });
-
 socket.on('opponent_game_over', () => {
   gameRunning = false;
   cancelAnimationFrame(gameLoopId);
-  showOverlay('YOU WIN!', '相手がゲームオーバーになりました！\n' + `最終スコア: ${score}`, 'もう一度プレイ');
-  opStatus.textContent = 'GAME OVER';
+  showOverlay('YOU WIN!', `相手がゲームオーバー！\n最終スコア: ${score}`, 'もう一度プレイ');
+  setOpStatus('GAME OVER');
 });
-
-socket.on('you_lose', () => {
-  // triggerGameOver内で既に処理
-});
-
 socket.on('opponent_disconnected', () => {
   gameRunning = false;
   cancelAnimationFrame(gameLoopId);
@@ -655,70 +860,125 @@ socket.on('opponent_disconnected', () => {
 });
 
 // =============================================
-// ゲーム開始 / リセット
+// ゲーム開始 / 終了
 // =============================================
 function startGame() {
+  computeLayout();
   board = createBoard();
   score = 0; level = 1; lines = 0;
   isPaused = false; isGameOver = false; gameRunning = true;
-  pendingGarbage = 0;
-  dropCounter = 0;
-  lastTime = 0;
+  pendingGarbage = 0; dropCounter = 0; lastTime = 0;
   nextId = randId();
   spawnPiece();
   updateHUD();
   updateGarbageIndicator(0);
-  opStatus.textContent = '';
+  setOpStatus('');
   cancelAnimationFrame(gameLoopId);
   gameLoopId = requestAnimationFrame(gameLoop);
 }
 
 function showOverlay(title, msg, btnText) {
   overlayTitle.textContent = title;
-  overlayMsg.innerHTML = msg.replace(/\n/g, '<br>');
-  overlayBtn.textContent = btnText;
+  overlayMsg.innerHTML     = msg.replace(/\n/g, '<br>');
+  overlayBtn.textContent   = btnText;
   overlayBtn.classList.remove('hidden');
   overlay.classList.remove('hidden');
 }
 
-overlayBtn.addEventListener('click', () => {
-  socket.emit('find_match');
-});
+overlayBtn.addEventListener('click', () => socket.emit('find_match'));
 
 // =============================================
-// キー入力
+// キーボード操作
 // =============================================
 document.addEventListener('keydown', (e) => {
   if (!gameRunning || isGameOver) return;
   if (e.key === 'p' || e.key === 'P') { isPaused = !isPaused; return; }
   if (isPaused) return;
-
   switch (e.key) {
     case 'ArrowLeft':
-      if (isValid(piece.matrix, piece.x - 1, piece.y)) { piece.x--; sendBoardUpdate(); }
-      break;
+      if (isValid(piece.matrix, piece.x - 1, piece.y)) { piece.x--; sendBoardUpdate(); } break;
     case 'ArrowRight':
-      if (isValid(piece.matrix, piece.x + 1, piece.y)) { piece.x++; sendBoardUpdate(); }
-      break;
+      if (isValid(piece.matrix, piece.x + 1, piece.y)) { piece.x++; sendBoardUpdate(); } break;
     case 'ArrowDown':
-      moveDown();
-      score++;
-      updateHUD();
-      break;
+      moveDown(); score++; updateHUD(); break;
     case 'ArrowUp': {
       const rot = rotate(piece.matrix);
       if      (isValid(rot, piece.x,     piece.y)) piece.matrix = rot;
       else if (isValid(rot, piece.x - 1, piece.y)) { piece.matrix = rot; piece.x--; }
       else if (isValid(rot, piece.x + 1, piece.y)) { piece.matrix = rot; piece.x++; }
-      sendBoardUpdate();
-      break;
+      sendBoardUpdate(); break;
     }
     case ' ':
-      e.preventDefault();
-      hardDrop();
-      break;
+      e.preventDefault(); hardDrop(); break;
   }
 });
+
+// =============================================
+// タッチ操作 (DAS: Delayed Auto Shift)
+// =============================================
+const DAS_DELAY  = 150; // ms 最初の遅延
+const DAS_REPEAT = 50;  // ms リピート間隔
+
+function doAction(action) {
+  if (!gameRunning || isGameOver || isPaused) return;
+  switch (action) {
+    case 'left':
+      if (isValid(piece.matrix, piece.x - 1, piece.y)) { piece.x--; sendBoardUpdate(); } break;
+    case 'right':
+      if (isValid(piece.matrix, piece.x + 1, piece.y)) { piece.x++; sendBoardUpdate(); } break;
+    case 'soft':
+      moveDown(); score++; updateHUD(); break;
+    case 'rotate': {
+      const rot = rotate(piece.matrix);
+      if      (isValid(rot, piece.x,     piece.y)) piece.matrix = rot;
+      else if (isValid(rot, piece.x - 1, piece.y)) { piece.matrix = rot; piece.x--; }
+      else if (isValid(rot, piece.x + 1, piece.y)) { piece.matrix = rot; piece.x++; }
+      sendBoardUpdate(); break;
+    }
+    case 'hard':
+      hardDrop(); break;
+  }
+}
+
+function setupTouchBtn(btn, action, repeat = true) {
+  let dasTimer   = null;
+  let repeatTimer = null;
+
+  function start(e) {
+    e.preventDefault();
+    btn.classList.add('pressed');
+    doAction(action);
+    if (repeat) {
+      dasTimer = setTimeout(() => {
+        repeatTimer = setInterval(() => doAction(action), DAS_REPEAT);
+      }, DAS_DELAY);
+    }
+  }
+  function stop(e) {
+    e.preventDefault();
+    btn.classList.remove('pressed');
+    clearTimeout(dasTimer);
+    clearInterval(repeatTimer);
+    dasTimer = repeatTimer = null;
+  }
+
+  btn.addEventListener('touchstart',  start, { passive: false });
+  btn.addEventListener('touchend',    stop,  { passive: false });
+  btn.addEventListener('touchcancel', stop,  { passive: false });
+  // マウスでもテスト可能に
+  btn.addEventListener('mousedown',  start);
+  btn.addEventListener('mouseup',    stop);
+  btn.addEventListener('mouseleave', stop);
+}
+
+setupTouchBtn(document.getElementById('btn-left'),      'left',   true);
+setupTouchBtn(document.getElementById('btn-right'),     'right',  true);
+setupTouchBtn(document.getElementById('btn-soft-drop'), 'soft',   true);
+setupTouchBtn(document.getElementById('btn-rotate'),    'rotate', false);
+setupTouchBtn(document.getElementById('btn-hard-drop'), 'hard',   false);
+
+// ページスクロール防止
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
 </script>
 </body>
 </html>
